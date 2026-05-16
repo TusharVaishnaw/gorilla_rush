@@ -1,44 +1,59 @@
+using Fusion;
 using UnityEngine;
 
-public class PlayerTag : MonoBehaviour
+public class PlayerTag : NetworkBehaviour
 {
-    public bool isIt = false;
     public Material normalMaterial;
     public Material itMaterial;
+
+    [Networked] public NetworkBool IsIt { get; set; }
+    [Networked] public TickTimer TagCooldown { get; set; }
+
     private Renderer rend;
 
-    void Start()
+    public override void Spawned()
     {
         rend = GetComponent<Renderer>();
         UpdateColor();
     }
 
-    public void BecomeIt()
+    public override void Render()
     {
-        isIt = true;
-        UpdateColor();
-    }
-
-    public void StopBeingIt()
-    {
-        isIt = false;
         UpdateColor();
     }
 
     void UpdateColor()
     {
-        if (rend != null)
-            rend.material = isIt ? itMaterial : normalMaterial;
+        if (rend == null) rend = GetComponent<Renderer>();
+        rend.material = IsIt ? itMaterial : normalMaterial;
     }
 
     void OnCollisionEnter(Collision col)
     {
-        if (!isIt) return;
+        if (!IsIt || !HasInputAuthority) return;
+        if (!TagCooldown.ExpiredOrNotRunning(Runner)) return;
+
         PlayerTag other = col.gameObject.GetComponent<PlayerTag>();
-        if (other != null && !other.isIt)
+        if (other == null || other.IsIt) return;
+
+        // We own ourselves → write directly
+        TagCooldown = TickTimer.CreateFromSeconds(Runner, 2f);
+        IsIt = false;
+
+        RPC_TagTarget(other.Object);
+    }
+
+    [Rpc(RpcSources.InputAuthority, RpcTargets.All)]
+    void RPC_TagTarget(NetworkObject targetObj)
+    {
+        var other = targetObj.GetComponent<PlayerTag>();
+        if (other == null) return;
+
+        // Only target's owner can write their networked vars
+        if (other.HasStateAuthority)
         {
-            other.BecomeIt();
-            StopBeingIt();
+            other.IsIt = true;
+            other.TagCooldown = TickTimer.CreateFromSeconds(Runner, 2f);
         }
     }
 }

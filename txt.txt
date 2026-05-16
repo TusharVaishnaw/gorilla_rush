@@ -1,0 +1,173 @@
+```markdown
+# Gorilla Rush — Project Brain
+> Last updated: Phase 3 complete
+
+---
+
+## Project Info
+- **Game:** WebGL Gorilla Tag clone — "Gorilla Rush v1"
+- **Engine:** Unity 6.4 (WebGL + Windows build targets)
+- **IDE:** VS Code + GitHub Copilot
+- **Repo:** GitHub (Unity .gitignore)
+- **Photon:** Fusion 2.0.12, App ID set, region: asia, session: "GorillRush", 100 CCU free
+
+---
+
+## Current Scene — Hierarchy
+
+```
+SampleScene
+├── Main Camera
+├── Directional Light
+├── Global Volume
+├── Capsule (Player prefab source — deleted at runtime, spawned via network)
+│   ├── leftarm (Cylinder)
+│   └── rightarmn (Cylinder)
+├── Plane (ground, Scale 5,1,5)
+├── CinemachineCamera
+├── Cube (wall x4)
+├── Cube (1)
+├── Cube (2)
+├── Cube (3)
+├── Stairs (ProBuilder)
+├── Stairs (1) (ProBuilder)
+├── el plat cube (elevated platform)
+└── NetworkManager (Empty GameObject)
+```
+
+---
+
+## Prefabs
+- `Assets/Prefabs/Capsule` — has: CapsuleCollider, Rigidbody, RigidbodyPlayerMovement, ArmPush, PlayerTag, NetworkObject
+- No NetworkTransform (breaks movement — do not add)
+
+---
+
+## Scripts
+
+### `RigidbodyPlayerMovement.cs` — on Capsule prefab
+- Extends `NetworkBehaviour`
+- `NetworkInputData` struct: `Vector2 moveInput`, `NetworkBool pushLeft`, `NetworkBool pushRight`, `Vector3 camForward`, `Vector3 camRight`
+- `[Networked]` `NetworkedPos` and `NetworkedRot`
+- `Spawned()`: sets up rb, if `HasInputAuthority` sets cam + Cinemachine follow/lookAt; kinematic=true only if `!HasInputAuthority && !HasStateAuthority`
+- `FixedUpdateNetwork()`: if `HasStateAuthority` → gets input, applies forces using `data.camForward/camRight`, handles push via `TryPush()`, writes `NetworkedPos/Rot`
+- `Render()`: if `!HasStateAuthority` → lerps position/rotation to `NetworkedPos/Rot` (30f speed)
+- `TryPush()`: raycast in 4 dirs from arm, applies `rb.AddForce(hit.normal * pushForce, Impulse)` with cooldown
+- Left/Right arm transforms assigned in Inspector
+
+### `ArmPush.cs` — on Capsule prefab
+- `MonoBehaviour` — handles arm ANIMATION only (no physics force here)
+- Gated by `NetworkObject.HasInputAuthority`
+- Q/E animate arm forward/back via lerp
+- Push physics handled in `RigidbodyPlayerMovement.TryPush()` via networked input
+
+### `PlayerTag.cs` — on Capsule prefab
+- `MonoBehaviour` — NOT yet networked
+- `isIt` bool, swaps material on collision
+- Tags only work locally — needs networking in Phase 4
+
+### `NetworkManager.cs` — on NetworkManager GameObject
+- `MonoBehaviour + INetworkRunnerCallbacks`
+- OnGUI Host/Join buttons (hidden once runner starts)
+- `StartGame()`: adds NetworkRunner, sets `ProvideInput = true`
+- `OnPlayerJoined()`: server spawns from `_spawnPoints` array (4 fixed positions away from stairs)
+- `OnInput()`: sends `moveInput` (WASD), `pushLeft/Right` (Q/E), `camForward/camRight` to Fusion
+
+---
+
+## Inspector Values (Capsule prefab)
+
+| Component | Field | Value |
+|---|---|---|
+| Rigidbody | Linear Damping | 4 |
+| Rigidbody | Freeze Rotation | X Y Z all ticked |
+| Rigidbody | Collision Detection | Continuous |
+| RigidbodyPlayerMovement | Move Force | 80 |
+| RigidbodyPlayerMovement | Strafe Force | 60 |
+| RigidbodyPlayerMovement | Max Speed | 6 |
+| RigidbodyPlayerMovement | Rotation Speed | 10 |
+| RigidbodyPlayerMovement | Push Force | 15 |
+| RigidbodyPlayerMovement | Push Cooldown | 0.5 |
+| RigidbodyPlayerMovement | Left Arm | leftarm transform |
+| RigidbodyPlayerMovement | Right Arm | rightarmn transform |
+| ArmPush | Left Arm | leftarm transform |
+| ArmPush | Right Arm | rightarmn transform |
+| ArmPush | Push Cooldown | 0.4 |
+| PlayerTag | Is It | false |
+| PlayerTag | Normal Material | grey |
+| PlayerTag | It Material | red |
+
+---
+
+## Packages Installed
+
+| Package | Purpose |
+|---|---|
+| Photon Fusion 2 (2.0.12) | Multiplayer networking |
+| Input System | Both legacy + new active |
+| Cinemachine | Third person follow camera |
+| ProBuilder | Stairs / arena geometry |
+| AI Navigation | Future bot pathfinding |
+
+---
+
+## Settings
+- **Active Input Handling:** Both (legacy + new)
+- **Physics Gravity:** -20
+- **Plane:** Scale 5,1,5 (50×50 units)
+- **Input Manager → Vertical axis → Axis: Y axis** (critical — if WS breaks, check this first)
+- No HighFriction material assigned anywhere
+
+---
+
+## Multiplayer Architecture
+- **Host-authoritative** — host simulates all physics
+- Client sends input via `NetworkManager.OnInput` → Fusion forwards to host → host moves capsule → `[Networked]` pos/rot syncs back
+- `rb.isKinematic = true` only on `!HasInputAuthority && !HasStateAuthority` objects
+- Works across different networks via Photon cloud relay (no port forwarding needed)
+- Session name: `"GorillRush"` hardcoded — all players join same session
+- Spawn points: 4 fixed positions `(±10, 1, ±10)` to avoid stairs at center
+- **Do NOT add NetworkTransform** — breaks movement speed
+
+---
+
+## Controls (Desktop)
+| Key | Action |
+|---|---|
+| W/S | Forward/Back |
+| A/D | Strafe/Rotate |
+| Q | Left arm push |
+| E | Right arm push |
+
+---
+
+## Phase Status
+
+| Phase | Status |
+|---|---|
+| Phase 1 — Setup | ✅ Done |
+| Phase 2 — Core Mechanics | ✅ Done |
+| Phase 3 — Multiplayer (Photon Fusion 2) | ✅ Done |
+| Phase 4 — WebGL Polish | 🔜 Next |
+| Phase 5 — First WebGL Build | ⏳ |
+| Phase 6 — Publish | ⏳ |
+| Phase 7 — Growth | ⏳ |
+
+---
+
+## Phase 4 — What's Coming
+
+- Switch build target to WebGL
+- Network `PlayerTag` it/not-it state (`[Networked]` bool + RPC or NetworkBehaviour)
+- Replace OnGUI Host/Join buttons with proper Canvas UI
+- Add player name/color differentiation
+- Test in browser
+- Performance pass for WebGL
+
+but wait phase 3 is not actually done yet
+Tag state sync
+Who is "it" must be authoritative — one player or server decides. Use Photon's RPC (Remote Procedure Call) to broadcast tag switches. Vibe code: "photon fusion RPC sync tag switch between players".
+this remains
+also acc to the html:"test with 2 browser tabs open simultaneously"
+but what i have done is in windows profile, while android and web build profiles are installed but windows was selected 
+so we shall now build such that future conversion is easy and after each phase we check if same works in webgl too like in windows profile

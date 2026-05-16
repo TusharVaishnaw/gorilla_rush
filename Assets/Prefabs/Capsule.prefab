@@ -15,8 +15,8 @@ GameObject:
   - component: {fileID: 3555279277398352892}
   - component: {fileID: 4348819128335611076}
   - component: {fileID: 5662104204521468651}
-  - component: {fileID: 3699222565908590057}
   - component: {fileID: -2747740759509316539}
+  - component: {fileID: 3794432805247951545}
   m_Layer: 0
   m_Name: Capsule
   m_TagString: Untagged
@@ -160,10 +160,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 86f2e174595fbc441a635ad4084b30f3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RigidbodyPlayerMovement
-  moveForce: 40
-  strafeForce: 25
+  moveForce: 80
+  strafeForce: 60
   maxSpeed: 6
   rotationSpeed: 10
+  leftArm: {fileID: 9159003691843339067}
+  rightArm: {fileID: 2010695840783458945}
+  pushForce: 15
+  pushCooldown: 0.5
 --- !u!114 &5662104204521468651
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -178,24 +182,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ArmPush
   leftArm: {fileID: 9159003691843339067}
   rightArm: {fileID: 2010695840783458945}
-  rb: {fileID: 3555279277398352892}
-  pushForce: 8
   pushCooldown: 0.4
---- !u!114 &3699222565908590057
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 998334533841208707}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bf3f4ed9a46f88c4c9ffeefb13b215ab, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerTag
-  isIt: 0
-  normalMaterial: {fileID: 2100000, guid: d2099db7c6bcace4282de854030129e7, type: 2}
-  itMaterial: {fileID: 2100000, guid: 5ac77fc3c50a6d74ab69fc42df91d072, type: 2}
 --- !u!114 &-2747740759509316539
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -214,7 +201,24 @@ MonoBehaviour:
   NestedObjects: []
   NetworkedBehaviours:
   - {fileID: 4348819128335611076}
+  - {fileID: 3794432805247951545}
   ForceRemoteRenderTimeframe: 0
+--- !u!114 &3794432805247951545
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 998334533841208707}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bf3f4ed9a46f88c4c9ffeefb13b215ab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerTag
+  normalMaterial: {fileID: 2100000, guid: d2099db7c6bcace4282de854030129e7, type: 2}
+  itMaterial: {fileID: 2100000, guid: 5ac77fc3c50a6d74ab69fc42df91d072, type: 2}
+  _IsIt:
+    _value: 0
 --- !u!1 &4397689369017925806
 GameObject:
   m_ObjectHideFlags: 0
